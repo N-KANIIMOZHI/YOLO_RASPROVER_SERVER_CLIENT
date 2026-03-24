@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YOLO Tracking System - Live Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            color: white;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .subtitle {
+            color: rgba(255,255,255,0.9);
+            font-size: 1.1em;
+        }
+        
+        .main-content {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        
+        .video-section {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .video-container {
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+        
+        .video-feed {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        
+        .info-panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+        
+        .stat-label {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .fps-value {
+            color: #10b981;
+        }
+        
+        .avg-fps-value {
+            color: #f59e0b;
+        }
+        
+        .wheel-value {
+            color: #8b5cf6;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        
+        .status-live {
+            background: #10b981;
+            color: white;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: rgba(255,255,255,0.8);
+            font-size: 0.9em;
+        }
+        
+        .info-text {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #e5e7eb;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .live-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+            margin-right: 8px;
+        }
+        
+        .performance-badge {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: bold;
+        }
+        
+        .wheel-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #f3f4f6;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 0.85em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 YOLO11s GPU Tracking System</h1>
+            <div class="subtitle">Real-time Object Detection & Pose Estimation with Wheel Control</div>
+        </div>
+        
+        <div class="main-content">
+            <div class="video-section">
+                <div class="video-container">
+                    <img id="video-feed" class="video-feed" src="{{ url_for('video_feed') }}" alt="Live Detection Feed">
+                </div>
+            </div>
+            
+            <div class="info-panel">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px;">
+                    <div>
+                        <span class="status-badge status-live">
+                            <span class="live-indicator"></span> LIVE DETECTION
+                        </span>
+                    </div>
+                    <div id="timestamp" style="color: #666; font-size: 0.85em;"></div>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Target Color</div>
+                        <div class="stat-value" id="target-color" style="color: #f59e0b;">Yellow</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Current FPS</div>
+                        <div class="stat-value fps-value" id="current-fps">0</div>
+                        <div class="stat-label" style="font-size: 0.7em;">Real-time</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Avg FPS (30s)</div>
+                        <div class="stat-value avg-fps-value" id="avg-fps">0</div>
+                        <div class="stat-label" style="font-size: 0.7em;">Rolling average</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Active Tracks</div>
+                        <div class="stat-value" id="track-count">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Left Wheel</div>
+                        <div class="stat-value wheel-value" id="left-wheel">0.00</div>
+                        <div class="stat-label" style="font-size: 0.7em;">m/s</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Right Wheel</div>
+                        <div class="stat-value wheel-value" id="right-wheel">0.00</div>
+                        <div class="stat-label" style="font-size: 0.7em;">m/s</div>
+                    </div>
+                </div>
+                
+                <div class="info-text">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div>
+                            🔍 <strong>Detection Info:</strong> Bounding boxes show tracked persons | 🎨 Color lock activates after consistent matches | 🤖 Real-time wheel commands sent to robot
+                        </div>
+                        <div class="performance-badge">
+                            📊 FPS updated every 1s | 🚗 Wheel speeds updated with each frame
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>📡 Raspberry Pi → Laptop: Sending frames | 🤖 Laptop → Raspberry Pi: Sending wheel commands | 🎯 Target tracking active</p>
+            <p style="margin-top: 5px;">💡 <strong>Performance Tip:</strong> Current FPS shows processing speed | Wheel speeds are calculated from detected target position</p>
+        </div>
+    </div>
+    
+    <script>
+        // Update timestamp
+        function updateTimestamp() {
+            const now = new Date();
+            const timestamp = now.toLocaleTimeString();
+            document.getElementById('timestamp').innerHTML = `🕐 Last update: ${timestamp}`;
+        }
+        
+        // Fetch status periodically
+        async function fetchStatus() {
+            try {
+                const response = await fetch('/status');
+                const data = await response.json();
+                
+                if (data.running) {
+                    document.getElementById('current-fps').textContent = data.current_fps.toFixed(1);
+                    document.getElementById('avg-fps').textContent = data.avg_fps.toFixed(1);
+                    document.getElementById('track-count').textContent = data.track_count;
+                    document.getElementById('left-wheel').textContent = data.left_wheel.toFixed(3);
+                    document.getElementById('right-wheel').textContent = data.right_wheel.toFixed(3);
+                    
+                    // Color code FPS based on performance
+                    const fpsElement = document.getElementById('current-fps');
+                    const fps = data.current_fps;
+                    if (fps >= 25) {
+                        fpsElement.style.color = '#10b981'; // Green - Excellent
+                    } else if (fps >= 15) {
+                        fpsElement.style.color = '#f59e0b'; // Orange - Good
+                    } else if (fps >= 5) {
+                        fpsElement.style.color = '#ef4444'; // Red - Poor
+                    } else {
+                        fpsElement.style.color = '#6b7280'; // Gray - Very Poor
+                    }
+                    
+                    // Color code wheel speeds
+                    const leftWheel = Math.abs(data.left_wheel);
+                    const rightWheel = Math.abs(data.right_wheel);
+                    const leftElement = document.getElementById('left-wheel');
+                    const rightElement = document.getElementById('right-wheel');
+                    
+                    if (leftWheel > 0.5) {
+                        leftElement.style.color = '#ef4444';
+                    } else if (leftWheel > 0.1) {
+                        leftElement.style.color = '#f59e0b';
+                    } else {
+                        leftElement.style.color = '#8b5cf6';
+                    }
+                    
+                    if (rightWheel > 0.5) {
+                        rightElement.style.color = '#ef4444';
+                    } else if (rightWheel > 0.1) {
+                        rightElement.style.color = '#f59e0b';
+                    } else {
+                        rightElement.style.color = '#8b5cf6';
+                    }
+                    
+                    updateTimestamp();
+                }
+            } catch (error) {
+                console.error('Error fetching status:', error);
+            }
+        }
+        
+        // Get target color from URL or default
+        const urlParams = new URLSearchParams(window.location.search);
+        const targetColor = urlParams.get('color') || 'yellow';
+        document.getElementById('target-color').textContent = targetColor.toUpperCase();
+        
+        // Update status every 1 second (for smoother FPS updates)
+        setInterval(fetchStatus, 1000);
+        fetchStatus();
+        
+        // Initial timestamp
+        updateTimestamp();
+    </script>
+</body>
+</html>

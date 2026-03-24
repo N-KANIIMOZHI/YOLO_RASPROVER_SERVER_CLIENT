@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robot Control Center</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .video-container {
+            text-align: center;
+            margin: 20px 0;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            min-height: 480px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #video {
+            width: 100%;
+            max-width: 800px;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+        .controls {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 10px;
+        }
+        .control-group {
+            margin: 15px 0;
+        }
+        button {
+            padding: 12px 24px;
+            margin: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .forward { background: #4CAF50; color: white; }
+        .backward { background: #f44336; color: white; }
+        .left { background: #2196F3; color: white; }
+        .right { background: #2196F3; color: white; }
+        .stop { background: #ff9800; color: white; }
+        .auto { background: #9c27b0; color: white; }
+        .auto-active { background: #4caf50; color: white; }
+        .emergency { background: #d32f2f; color: white; font-size: 18px; }
+        .status {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+        }
+        .status-connected { background: #c8e6c9; color: #2e7d32; }
+        .status-disconnected { background: #ffcdd2; color: #c62828; }
+        .slider-container {
+            margin: 15px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+        }
+        input[type="range"] {
+            width: 100%;
+            margin: 10px 0;
+        }
+        .speed-value {
+            display: inline-block;
+            background: #333;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .frame-counter {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 12px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Raspberry Pi Robot Control</h1>
+        
+        <div class="status" id="status">
+            Connecting to Raspberry Pi...
+        </div>
+        
+        <div class="video-container">
+            <img id="video" src="/rasp_app" alt="Video Feed" style="width:100%">
+        </div>
+        <div class="frame-counter" id="frameCounter"></div>
+        
+        <div class="controls">
+            <div class="slider-container">
+                <label>🎮 Left Wheel Speed: <span id="left_value" class="speed-value">0</span></label>
+                <input type="range" id="left_speed" min="-1" max="1" step="0.1" value="0">
+                <label>🎮 Right Wheel Speed: <span id="right_value" class="speed-value">0</span></label>
+                <input type="range" id="right_speed" min="-1" max="1" step="0.1" value="0">
+            </div>
+            
+            <div class="button-group">
+                <button onclick="sendCommand()" style="background: #4CAF50;">📤 Send Command</button>
+                <button onclick="emergencyStop()" class="emergency">🛑 EMERGENCY STOP</button>
+            </div>
+            
+            <div class="button-group">
+                <button onclick="quickCommand(0.3, 0.3)" class="forward">⬆️ Forward</button>
+                <button onclick="quickCommand(-0.3, -0.3)" class="backward">⬇️ Backward</button>
+                <button onclick="quickCommand(-0.3, 0.3)" class="left">⬅️ Turn Left</button>
+                <button onclick="quickCommand(0.3, -0.3)" class="right">➡️ Turn Right</button>
+                <button onclick="quickCommand(0, 0)" class="stop">⏹️ Stop</button>
+            </div>
+            
+            <div class="button-group">
+                <button id="autoBtn" onclick="toggleAutoMove()" class="auto">🤖 Auto Move (Every 15s)</button>
+            </div>
+            
+            <div class="button-group">
+                <button onclick="quickCommand(0.1, 0.1)" style="background: #00bcd4;">🐢 Slow Forward (0.1)</button>
+                <button onclick="quickCommand(0.5, 0.5)" style="background: #ff5722;">⚡ Fast Forward (0.5)</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let autoMoveActive = false;
+        let frameCount = 0;
+        
+        // Update slider values
+        document.getElementById('left_speed').addEventListener('input', function() {
+            document.getElementById('left_value').innerText = this.value;
+        });
+        
+        document.getElementById('right_speed').addEventListener('input', function() {
+            document.getElementById('right_value').innerText = this.value;
+        });
+        
+        // Refresh video feed
+        function refreshVideo() {
+            const img = document.getElementById('video');
+            img.src = '/rasp_app?t=' + new Date().getTime();
+            frameCount++;
+            document.getElementById('frameCounter').innerText = `Frames loaded: ${frameCount}`;
+        }
+        
+        // Update video every 100ms
+        setInterval(refreshVideo, 100);
+        
+        // Send command to robot
+        async function sendCommand() {
+            const left = parseFloat(document.getElementById('left_speed').value);
+            const right = parseFloat(document.getElementById('right_speed').value);
+            
+            try {
+                const response = await fetch('/rasp_app', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({left: left, right: right})
+                });
+                
+                const data = await response.json();
+                updateStatus(`✅ Command sent: L=${left}, R=${right}`, true);
+                console.log('Command response:', data);
+            } catch (error) {
+                updateStatus(`❌ Error: ${error.message}`, false);
+            }
+        }
+        
+        // Quick command
+        async function quickCommand(left, right) {
+            document.getElementById('left_speed').value = left;
+            document.getElementById('right_speed').value = right;
+            document.getElementById('left_value').innerText = left;
+            document.getElementById('right_value').innerText = right;
+            await sendCommand();
+        }
+        
+        // Emergency stop
+        async function emergencyStop() {
+            await quickCommand(0, 0);
+            updateStatus('⚠️ EMERGENCY STOP ACTIVATED!', true);
+            setTimeout(() => {
+                updateStatus('Ready', true);
+            }, 2000);
+        }
+        
+        // Toggle auto move
+        async function toggleAutoMove() {
+            autoMoveActive = !autoMoveActive;
+            const btn = document.getElementById('autoBtn');
+            
+            try {
+                const response = await fetch('/rasp_app', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({enable_auto: autoMoveActive})
+                });
+                
+                if (autoMoveActive) {
+                    btn.textContent = '🔴 Auto Move Active (Click to Stop)';
+                    btn.classList.add('auto-active');
+                    updateStatus('🤖 Auto move ENABLED - moving forward every 15 seconds', true);
+                } else {
+                    btn.textContent = '🤖 Auto Move (Every 15s)';
+                    btn.classList.remove('auto-active');
+                    updateStatus('⏹️ Auto move DISABLED', true);
+                }
+            } catch (error) {
+                updateStatus(`❌ Error toggling auto move: ${error.message}`, false);
+                autoMoveActive = !autoMoveActive;
+            }
+        }
+        
+        // Update status
+        function updateStatus(message, isConnected = true) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = isConnected ? 'status status-connected' : 'status status-disconnected';
+        }
+        
+        // Check connection
+        async function checkConnection() {
+            try {
+                const response = await fetch('/rasp_app', {method: 'HEAD'});
+                updateStatus('✅ Connected to Raspberry Pi', true);
+            } catch (error) {
+                updateStatus('❌ Disconnected from Raspberry Pi', false);
+            }
+        }
+        
+        setInterval(checkConnection, 5000);
+        checkConnection();
+    </script>
+</body>
+</html>
