@@ -48,7 +48,7 @@ OBJ_TARGET_CLASSES = {
 
 # ==================== ROBOT CONTROL CONFIGURATION ====================
 TARGET_COLOR = "orange"
-ROBOT_MAX_SPEED_MS = 0.3
+ROBOT_MAX_SPEED_MS = 0.555
 ROBOT_MAX_SPEED_KMH = 2.0
 ROBOT_MAX_ANGULAR_RAD = 0.8
 ROBOT_MAX_ANGULAR_DEG = 45.8
@@ -59,13 +59,24 @@ Kp_linear = 0.25
 Kp_angular = 0.4
 LINEAR_DEAD_ZONE = 0.2
 ANGULAR_DEAD_ZONE = 0.05
-STOP_ROWS = 5.2
+STOP_ROWS = 5.0
 MIN_ROWS = 2.0
 
 # ==================== WHEEL CONFIGURATION ====================
 WHEEL_BASE = 0.127  # Distance between left and right wheels in meters
 WHEEL_RADIUS = 0.0325  # Wheel radius in meters (optional, for RPM calculation)
 WHEEL_GAIN = 1.0  # Gain factor for wheel speed calculation (K value)
+
+
+# ==================== GIMBAL SPEED CONTROL ====================
+# No PID gains needed! Just direct speed control
+GIMBAL_MAX_PAN_SPEED = 45.0    # deg/s
+GIMBAL_MAX_TILT_SPEED = 30.0   # deg/s
+GIMBAL_PAN_GAIN = 0.8          # How responsive
+GIMBAL_TILT_GAIN = 0.6
+GIMBAL_PAN_DEAD_ZONE_PX = 50   # Don't move if error < 50 pixels
+GIMBAL_TILT_DEAD_ZONE_PX = 30  # Don't move if error < 30 pixels
+GIMBAL_SMOOTHING = 0.85 # Smoothing factor for gimbal movement
 
 # ==================== COLOR LOCK CONFIGURATION ====================
 COLOR_LOCK_FRAMES = 5
@@ -82,10 +93,6 @@ TRACK_GRACE_SECONDS = 2.0  # How long to keep tracks after person leaves
 # Your `server.py` exposes `GET /rasp_app`:
 #   - returns `image/jpeg` with the latest frame
 #   - returns HTTP 204 when no frame is available yet
-FRAME_SOURCE_URL = "http://127.0.0.1:5000/rasp_app"
-FRAME_SOURCE_REQUEST_TIMEOUT_SEC = 1.0
-FRAME_SOURCE_POLL_INTERVAL_SEC = 0.01
-FRAME_SOURCE_NO_FRAME_TIMEOUT_SEC = 10.0
 
 # Available colors for argument parsing
 AVAILABLE_COLORS = ['red', 'green', 'blue', 'yellow', 'violet', 'orange', 'black', 'white']

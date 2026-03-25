@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YOLO Tracking System - Live Detection</title>
+    <title>YOLO Tracking System - Live Detection with Gimbal</title>
     <style>
         * {
             margin: 0;
@@ -116,6 +116,10 @@
         }
         
         .wheel-value {
+            color: #3b82f6;
+        }
+        
+        .gimbal-value {
             color: #8b5cf6;
         }
         
@@ -172,14 +176,56 @@
             font-weight: bold;
         }
         
-        .wheel-indicator {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            background: #f3f4f6;
-            padding: 5px 10px;
-            border-radius: 8px;
-            font-size: 0.85em;
+        .control-section {
+            margin-top: 15px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .control-card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .control-title {
+            font-size: 1em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 5px;
+        }
+        
+        .control-values {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 10px;
+        }
+        
+        .control-item {
+            text-align: center;
+        }
+        
+        .control-label {
+            font-size: 0.75em;
+            color: #666;
+        }
+        
+        .control-number {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .angle-positive {
+            color: #10b981;
+        }
+        
+        .angle-negative {
+            color: #ef4444;
         }
     </style>
 </head>
@@ -187,7 +233,7 @@
     <div class="container">
         <div class="header">
             <h1>🎯 YOLO11s GPU Tracking System</h1>
-            <div class="subtitle">Real-time Object Detection & Pose Estimation with Wheel Control</div>
+            <div class="subtitle">Real-time Object Detection & Pose Estimation with Gimbal Control</div>
         </div>
         
         <div class="main-content">
@@ -227,24 +273,59 @@
                         <div class="stat-value" id="track-count">0</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-label">Left Wheel</div>
-                        <div class="stat-value wheel-value" id="left-wheel">0.00</div>
-                        <div class="stat-label" style="font-size: 0.7em;">m/s</div>
+                        <div class="stat-label">Frames Processed</div>
+                        <div class="stat-value" id="processed-count">0</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-label">Right Wheel</div>
-                        <div class="stat-value wheel-value" id="right-wheel">0.00</div>
-                        <div class="stat-label" style="font-size: 0.7em;">m/s</div>
+                        <div class="stat-label">Total Frames</div>
+                        <div class="stat-value" id="frame-count">0</div>
+                    </div>
+                </div>
+                
+                <div class="control-section">
+                    <div class="control-card">
+                        <div class="control-title">🤖 Robot Wheel Speeds</div>
+                        <div class="control-values">
+                            <div class="control-item">
+                                <div class="control-label">Left Wheel</div>
+                                <div class="control-number wheel-value" id="left-wheel">0.000</div>
+                                <div class="control-label" style="font-size: 0.7em;">m/s</div>
+                            </div>
+                            <div class="control-item">
+                                <div class="control-label">Right Wheel</div>
+                                <div class="control-number wheel-value" id="right-wheel">0.000</div>
+                                <div class="control-label" style="font-size: 0.7em;">m/s</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="control-card">
+                        <div class="control-title">🎥 Gimbal Camera Angles</div>
+                        <div class="control-values">
+                            <div class="control-item">
+                                <div class="control-label">Pan Angle</div>
+                                <div class="control-number gimbal-value" id="gimbal-pan">0.0</div>
+                                <div class="control-label" style="font-size: 0.7em;">degrees</div>
+                            </div>
+                            <div class="control-item">
+                                <div class="control-label">Tilt Angle</div>
+                                <div class="control-number gimbal-value" id="gimbal-tilt">0.0</div>
+                                <div class="control-label" style="font-size: 0.7em;">degrees</div>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 
                 <div class="info-text">
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                         <div>
-                            🔍 <strong>Detection Info:</strong> Bounding boxes show tracked persons | 🎨 Color lock activates after consistent matches | 🤖 Real-time wheel commands sent to robot
+                            🔍 <strong>Detection Info:</strong> Bounding boxes show tracked persons | 🎨 Color lock activates after consistent matches
+                        </div>
+                        <div>
+                            🎥 <strong>Gimbal:</strong> Auto-centers target | 🤖 <strong>Robot:</strong> Maintains distance
                         </div>
                         <div class="performance-badge">
-                            📊 FPS updated every 1s | 🚗 Wheel speeds updated with each frame
+                            📊 FPS updated every 1s | 30s rolling average
                         </div>
                     </div>
                 </div>
@@ -252,8 +333,9 @@
         </div>
         
         <div class="footer">
-            <p>📡 Raspberry Pi → Laptop: Sending frames | 🤖 Laptop → Raspberry Pi: Sending wheel commands | 🎯 Target tracking active</p>
-            <p style="margin-top: 5px;">💡 <strong>Performance Tip:</strong> Current FPS shows processing speed | Wheel speeds are calculated from detected target position</p>
+            <p>📡 Receiving frames from Raspberry Pi | 🤖 GPU Accelerated YOLO11s | 🎯 Target tracking active</p>
+            <p style="margin-top: 5px;">💡 <strong>How it works:</strong> Gimbal keeps person centered | Robot maintains optimal distance | Both work together for smooth tracking</p>
+            <p style="margin-top: 5px; font-size: 0.8em;">🎮 <strong>Commands sent to Raspberry Pi:</strong> Wheel speeds (m/s) + Gimbal angles (degrees)</p>
         </div>
     </div>
     
@@ -265,6 +347,17 @@
             document.getElementById('timestamp').innerHTML = `🕐 Last update: ${timestamp}`;
         }
         
+        // Color code based on value
+        function colorCodeValue(value, element) {
+            if (value > 0) {
+                element.style.color = '#10b981';  // Green for positive
+            } else if (value < 0) {
+                element.style.color = '#ef4444';  // Red for negative
+            } else {
+                element.style.color = '#6b7280';  // Gray for zero
+            }
+        }
+        
         // Fetch status periodically
         async function fetchStatus() {
             try {
@@ -272,11 +365,12 @@
                 const data = await response.json();
                 
                 if (data.running) {
+                    // FPS stats
                     document.getElementById('current-fps').textContent = data.current_fps.toFixed(1);
                     document.getElementById('avg-fps').textContent = data.avg_fps.toFixed(1);
                     document.getElementById('track-count').textContent = data.track_count;
-                    document.getElementById('left-wheel').textContent = data.left_wheel.toFixed(3);
-                    document.getElementById('right-wheel').textContent = data.right_wheel.toFixed(3);
+                    document.getElementById('processed-count').textContent = data.processed_count;
+                    document.getElementById('frame-count').textContent = data.frame_count;
                     
                     // Color code FPS based on performance
                     const fpsElement = document.getElementById('current-fps');
@@ -291,26 +385,38 @@
                         fpsElement.style.color = '#6b7280'; // Gray - Very Poor
                     }
                     
-                    // Color code wheel speeds
-                    const leftWheel = Math.abs(data.left_wheel);
-                    const rightWheel = Math.abs(data.right_wheel);
-                    const leftElement = document.getElementById('left-wheel');
-                    const rightElement = document.getElementById('right-wheel');
+                    // Robot wheel speeds
+                    const leftWheel = data.lwheel_speed;
+                    const rightWheel = data.rwheel_speed;
+                    document.getElementById('left-wheel').textContent = leftWheel.toFixed(3);
+                    document.getElementById('right-wheel').textContent = rightWheel.toFixed(3);
+                    colorCodeValue(leftWheel, document.getElementById('left-wheel'));
+                    colorCodeValue(rightWheel, document.getElementById('right-wheel'));
                     
-                    if (leftWheel > 0.5) {
-                        leftElement.style.color = '#ef4444';
-                    } else if (leftWheel > 0.1) {
-                        leftElement.style.color = '#f59e0b';
+                    // Gimbal angles
+                    const gimbalX = data.gimbal_x;
+                    const gimbalY = data.gimbal_y;
+                    document.getElementById('gimbal-pan').textContent = gimbalX.toFixed(1);
+                    document.getElementById('gimbal-tilt').textContent = gimbalY.toFixed(1);
+                    
+                    // Color code gimbal angles
+                    const panElement = document.getElementById('gimbal-pan');
+                    const tiltElement = document.getElementById('gimbal-tilt');
+                    
+                    if (Math.abs(gimbalX) > 45) {
+                        panElement.style.color = '#ef4444'; // Red for extreme angles
+                    } else if (Math.abs(gimbalX) > 15) {
+                        panElement.style.color = '#f59e0b'; // Orange for medium angles
                     } else {
-                        leftElement.style.color = '#8b5cf6';
+                        panElement.style.color = '#10b981'; // Green for small angles
                     }
                     
-                    if (rightWheel > 0.5) {
-                        rightElement.style.color = '#ef4444';
-                    } else if (rightWheel > 0.1) {
-                        rightElement.style.color = '#f59e0b';
+                    if (Math.abs(gimbalY) > 30) {
+                        tiltElement.style.color = '#ef4444';
+                    } else if (Math.abs(gimbalY) > 10) {
+                        tiltElement.style.color = '#f59e0b';
                     } else {
-                        rightElement.style.color = '#8b5cf6';
+                        tiltElement.style.color = '#10b981';
                     }
                     
                     updateTimestamp();
